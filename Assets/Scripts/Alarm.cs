@@ -1,55 +1,64 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
 public class Alarm : MonoBehaviour
 {
+    [SerializeField] private Detector _detector;
     private AudioSource _audioSource;
-    private int _targetLayer;
-    private string _layerName = "Thief";
     private float _minVolume = 0f;
-    private float _maxVolume = 1f;
     private float _volumeMultiplicator = 0.2f;
-
-    private bool _isInside = false;
 
     private void Awake()
     {
         _audioSource = GetComponent<AudioSource>();
-        _targetLayer = LayerMask.NameToLayer(_layerName);
         _audioSource.volume = _minVolume;
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        if (_isInside)
+        _detector.Detected += OnManageAlarm;
+        _detector.Cleared += OnManageAlarm;
+    }
+
+    private void OnDisable()
+    {
+        _detector.Detected -= OnManageAlarm;
+        _detector.Cleared -= OnManageAlarm;
+    }
+
+    private void OnManageAlarm(float volume, bool isActive)
+    {
+        Debug.Log($"Status of alarm {isActive}");
+        if (isActive)
         {
-            _audioSource.volume = Mathf.MoveTowards(_audioSource.volume, _maxVolume, _volumeMultiplicator * Time.deltaTime);
+            _audioSource.Play();
+            _audioSource.loop = true;
+            StartCoroutine(AdjustVolume(volume));
         }
         else
         {
-            _audioSource.volume = Mathf.MoveTowards(_audioSource.volume, _minVolume, _volumeMultiplicator * Time.deltaTime);
+            StartCoroutine(AdjustVolume(volume));
         }
     }
 
-    private void OnTriggerEnter(Collider other)
+    private IEnumerator AdjustVolume(float targetVolume)
     {
-        if (other.gameObject.layer == _targetLayer)
+        Debug.Log("Adjusting volume to: " + targetVolume);
+        while (_audioSource.volume != targetVolume)
         {
-            Debug.Log($"Alarm triggered! {other.gameObject.name} inside!");
-            _audioSource.Play();
-            _audioSource.loop = true;
-            _audioSource.volume = _minVolume;
-            _isInside = true;
+            _audioSource.volume =
+                Mathf.MoveTowards(_audioSource.volume, targetVolume, _volumeMultiplicator * Time.deltaTime);
+
+            yield return null;
         }
-    }
 
-    private void OnTriggerExit(Collider other)
-    {
-        _isInside = false;
-
-        if (_audioSource.volume == _minVolume)
+        if (Mathf.Approximately(_audioSource.volume, _minVolume) && Mathf.Approximately(targetVolume, _minVolume))
         {
             _audioSource.Stop();
+            Debug.Log("Alarm cleared");
         }
     }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ThiefMover : MonoBehaviour
+public class Thief : MonoBehaviour
 {
    [SerializeField] private Transform[] _wayPoints;
    [SerializeField] private float _speed = 2f;
