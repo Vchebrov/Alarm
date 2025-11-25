@@ -1,47 +1,30 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
 public class Alarm : MonoBehaviour
 {
-    [SerializeField] private Detector _detector;
     private AudioSource _audioSource;
     private float _minVolume = 0f;
+    private float _maxVolume = 1f;
     private float _volumeMultiplicator = 0.2f;
 
     private void Awake()
     {
         _audioSource = GetComponent<AudioSource>();
         _audioSource.volume = _minVolume;
+        _audioSource.loop = true;
     }
 
-    private void OnEnable()
+    public void IncreaseVolume()
     {
-        _detector.Detected += OnManageAlarm;
-        _detector.Cleared += OnManageAlarm;
+        _audioSource.Play();
+        StartCoroutine(AdjustVolume(_maxVolume));
     }
 
-    private void OnDisable()
+    public void DecreaseVolume()
     {
-        _detector.Detected -= OnManageAlarm;
-        _detector.Cleared -= OnManageAlarm;
-    }
-
-    private void OnManageAlarm(float volume, bool isActive)
-    {
-        Debug.Log($"Status of alarm {isActive}");
-        if (isActive)
-        {
-            _audioSource.Play();
-            _audioSource.loop = true;
-            StartCoroutine(AdjustVolume(volume));
-        }
-        else
-        {
-            StartCoroutine(AdjustVolume(volume));
-        }
+        StartCoroutine(AdjustVolume(_minVolume));
     }
 
     private IEnumerator AdjustVolume(float targetVolume)
@@ -55,7 +38,7 @@ public class Alarm : MonoBehaviour
             yield return null;
         }
 
-        if (Mathf.Approximately(_audioSource.volume, _minVolume) && Mathf.Approximately(targetVolume, _minVolume))
+        if (targetVolume == _minVolume)
         {
             _audioSource.Stop();
             Debug.Log("Alarm cleared");
